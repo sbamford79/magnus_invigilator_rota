@@ -1244,604 +1244,296 @@ async function calculateRoomRequirements() {
 
   return (
     <div style={page}>
-      <div style={hero}>
-  <h1 style={heroTitle}>Shift Setup</h1>
-  <p style={heroText}>
-    Create exam days, choose which sessions are running, and set how many
-    invigilators are needed.
-  </p>
-</div>
+      <header style={hero} id="setup-top">
+        <div style={{ ...row, justifyContent: 'space-between' }}>
+          <h1 style={{ margin: 0, fontSize: 30 }}>Shift Setup</h1>
+          <strong>{currentSeason.name}</strong>
+        </div>
+        <nav aria-label="Shift setup steps" style={{ ...row, marginTop: 18 }}>
+          {steps.map(([id, label], index) => (
+            <a key={id} href={'#' + id} style={{ color: 'white', background: '#ffffff20', borderRadius: 8, padding: '8px 11px', textDecoration: 'none', fontWeight: 600 }}>
+              {index + 1}. {label}
+            </a>
+          ))}
+        </nav>
+      </header>
 
-<section
-  style={{
-    background: 'white',
-    border: '1px solid #e5e7eb',
-    borderRadius: 16,
-    padding: 20,
-    marginBottom: 20,
-    boxShadow: '0 4px 14px rgba(0,0,0,0.06)',
-  }}
->
-  <h2
-    style={{
-      marginTop: 0,
-      marginBottom: 8,
-      color: '#4c1d95',
-    }}
-  >
-    Upload Room Requirements CSV
-  </h2>
+      {(loading || status) && (
+        <div role="status" style={{ ...statusStyle(status), position: 'sticky', top: 8, zIndex: 2, marginBottom: 12 }}>
+          {loading ? 'Loading…' : status}
+        </div>
+      )}
 
-  <p
-    style={{
-      marginTop: 0,
-      color: '#6b7280',
-      marginBottom: 14,
-    }}
-  >
-    Upload your MIS room timetable file to automatically calculate
-    suggested invigilator numbers for each session.
-  </p>
+      <Step number={1} title="Add exam dates">
+        <p style={hint}>Add a single day, a working week or a date range. If your dates are already listed, you can <a href="#review">go straight to review</a>.</p>
+        <div style={setupGrid}>
+          <div style={datePanel}>
+            <h3 style={panelTitle}>Add a day or week</h3>
 
-  <input
-    type="file"
-    accept=".csv,text/csv"
-    onChange={uploadRoomRequirements}
-    disabled={uploadingRooms}
-  />
+            <div style={row}>
+              <input
+                type="date"
+                aria-label="Day or date within the week"
+                value={singleDate}
+                onChange={e => setSingleDate(e.target.value)}
+                style={input}
+              />
 
-  {pendingRoomUpload && (
-    <div
-      style={{
-        marginTop: 16,
-        padding: 16,
-        borderRadius: 12,
-        border: '2px solid #c4b5fd',
-        background: '#f5f3ff',
-      }}
-    >
-      <strong style={{ color: '#4c1d95' }}>
-        Alternative start {pendingRoomUpload.alternativeStarts.length === 1 ? 'time' : 'times'} found
-      </strong>
-      <p style={{ margin: '8px 0 12px', color: '#374151' }}>
-        The timetable includes {pendingRoomUpload.alternativeStarts.join(', ')}.
-        Would you like to create {pendingRoomUpload.alternativeStarts.length === 1 ? 'an additional session' : 'additional sessions'}?
-      </p>
-      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-        <button
-          onClick={() =>
-            saveRoomRequirementRows(
-              pendingRoomUpload.headers,
-              pendingRoomUpload.rows,
-              new Set(pendingRoomUpload.alternativeStarts)
-            )
-          }
-          style={primaryButton}
+              <button onClick={addDay} style={secondaryButton}>
+                Add day
+              </button>
+
+              <button onClick={addWeek} style={secondaryButton}>
+                Add week
+              </button>
+            </div>
+          </div>
+
+          <div style={datePanel}>
+            <h3 style={panelTitle}>Add a date range</h3>
+
+            <div style={row}>
+              <input
+                type="date"
+                aria-label="First date"
+                value={fromDate}
+                onChange={e => setFromDate(e.target.value)}
+                style={input}
+              />
+
+              <span>to</span>
+
+              <input
+                type="date"
+                aria-label="Last date"
+                value={toDate}
+                onChange={e => setToDate(e.target.value)}
+                style={input}
+              />
+
+              <label style={checkboxLabel}>
+                <input
+                  type="checkbox"
+                  checked={skipWeekends}
+                  onChange={e => setSkipWeekends(e.target.checked)}
+                />
+                Skip weekends
+              </label>
+
+              <button onClick={addRange} style={secondaryButton}>
+                Add days
+              </button>
+            </div>
+          </div>
+        </div>
+      </Step>
+
+      <Step number={2} title="Upload room requirements">
+        <p style={hint}>
+          Upload the <strong>Timetable by Room</strong> report from Bromcom as a CSV file.
+          This replaces the room timetable for this season. If you’re entering numbers manually, skip to Step 4.
+        </p>
+        {identifiedRooms.length > 0 && (
+          <p style={hint}>The current timetable includes <strong>{identifiedRooms.length} {identifiedRooms.length === 1 ? 'room' : 'rooms'}</strong>.</p>
+        )}
+        <input
+          type="file"
+          aria-label="Room requirements CSV"
+          style={{ maxWidth: '100%' }}
+          accept=".csv,text/csv"
+          onChange={uploadRoomRequirements}
           disabled={uploadingRooms}
-        >
-          Yes, create extra {pendingRoomUpload.alternativeStarts.length === 1 ? 'session' : 'sessions'}
-        </button>
-        <button
-          onClick={() =>
-            saveRoomRequirementRows(
-              pendingRoomUpload.headers,
-              pendingRoomUpload.rows,
-              new Set()
-            )
-          }
-          style={secondaryButton}
-          disabled={uploadingRooms}
-        >
-          No, keep standard sessions
-        </button>
-        <button
-          onClick={() => {
-            setPendingRoomUpload(null);
-            setStatus('Upload cancelled.');
+        />
+
+        {pendingRoomUpload && (
+          <div
+            style={{
+              marginTop: 16,
+              padding: 16,
+              borderRadius: 12,
+              border: '2px solid #c4b5fd',
+              background: '#f5f3ff',
+            }}
+          >
+            <strong style={{ color: '#4c1d95' }}>
+              Alternative start {pendingRoomUpload.alternativeStarts.length === 1 ? 'time' : 'times'} found
+            </strong>
+            <p style={{ margin: '8px 0 12px', color: '#374151' }}>
+              The timetable includes {pendingRoomUpload.alternativeStarts.join(', ')}.
+              Would you like to create {pendingRoomUpload.alternativeStarts.length === 1 ? 'an additional session' : 'additional sessions'}?
+            </p>
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+              <button
+                onClick={() =>
+                  saveRoomRequirementRows(
+                    pendingRoomUpload.headers,
+                    pendingRoomUpload.rows,
+                    new Set(pendingRoomUpload.alternativeStarts)
+                  )
+                }
+                style={primaryButton}
+                disabled={uploadingRooms}
+              >
+                Yes, create extra {pendingRoomUpload.alternativeStarts.length === 1 ? 'session' : 'sessions'}
+              </button>
+              <button
+                onClick={() =>
+                  saveRoomRequirementRows(
+                    pendingRoomUpload.headers,
+                    pendingRoomUpload.rows,
+                    new Set()
+                  )
+                }
+                style={secondaryButton}
+                disabled={uploadingRooms}
+              >
+                No, keep standard sessions
+              </button>
+              <button
+                onClick={() => {
+                  setPendingRoomUpload(null);
+                  setStatus('Upload cancelled.');
+                }}
+                style={secondaryButton}
+                disabled={uploadingRooms}
+              >
+                Cancel upload
+              </button>
+            </div>
+          </div>
+        )}
+      </Step>
+
+      <Step number={3} title="Check staffing rules and calculate">
+        <h3 style={panelTitle}>Season defaults</h3>
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
+            gap: 14,
+            marginBottom: 16,
           }}
-          style={secondaryButton}
-          disabled={uploadingRooms}
         >
-          Cancel upload
+          <label style={{ display: 'grid', gap: 6 }}>
+            <strong>Candidates per invigilator</strong>
+            <input
+              type="number"
+              min={1}
+              step={1}
+              value={staffingRules.candidatesPerInvigilator}
+              onChange={event =>
+                updateStaffingRule('candidatesPerInvigilator', event.target.value)
+              }
+              style={input}
+            />
+          </label>
+
+          <label style={{ display: 'grid', gap: 6 }}>
+            <strong>Additional invigilators per room</strong>
+            <input
+              type="number"
+              min={0}
+              step={1}
+              value={staffingRules.additionalInvigilatorsPerRoom}
+              onChange={event =>
+                updateStaffingRule(
+                  'additionalInvigilatorsPerRoom',
+                  event.target.value
+                )
+              }
+              style={input}
+            />
+          </label>
+
+          <label style={{ display: 'grid', gap: 6 }}>
+            <strong>Minimum invigilators per room</strong>
+            <input
+              type="number"
+              min={1}
+              step={1}
+              value={staffingRules.minimumInvigilatorsPerRoom}
+              onChange={event =>
+                updateStaffingRule(
+                  'minimumInvigilatorsPerRoom',
+                  event.target.value
+                )
+              }
+              style={input}
+            />
+          </label>
+
+          <label
+            style={{
+              display: 'flex',
+              gap: 8,
+              alignItems: 'center',
+              alignSelf: 'end',
+              padding: '10px 0',
+            }}
+          >
+            <input
+              type="checkbox"
+              checked={staffingRules.singleCandidateNeedsOne}
+              onChange={event =>
+                setStaffingRules(current => ({
+                  ...current,
+                  singleCandidateNeedsOne: event.target.checked,
+                }))
+              }
+            />
+            <strong>If there is only 1 student, use 1 invigilator</strong>
+          </label>
+        </div>
+
+        <p style={{ color: '#4b5563', marginTop: 0 }}>
+          Example: a room with 61 candidates needs{' '}
+          <strong>{calculateInvigilatorsNeeded(61, staffingRules)}</strong>{' '}
+          invigilators with the current rules.
+        </p>
+
+        <button
+          onClick={saveStaffingRules}
+          style={primaryButton}
+          disabled={savingRules}
+        >
+          {savingRules ? 'Saving...' : 'Save staffing rules'}
         </button>
-      </div>
-    </div>
-  )}
-
-<div style={{ marginTop: 14 }}>
-  <button
-    onClick={calculateRoomRequirements}
-    style={primaryButton}
-    disabled={uploadingRooms}
-  >
-    Calculate session requirements
-  </button>
-</div>
-
-</section>
-
-<section
-  style={{
-    background: 'white',
-    border: '1px solid #e5e7eb',
-    borderRadius: 16,
-    padding: 20,
-    marginBottom: 20,
-    boxShadow: '0 4px 14px rgba(0,0,0,0.06)',
-  }}
->
-  <h2 style={{ marginTop: 0, marginBottom: 8, color: '#4c1d95' }}>
-    Staffing rules
-  </h2>
-  <p style={{ marginTop: 0, color: '#6b7280' }}>
-    These rules are saved for this season and used when room requirements are
-    uploaded or recalculated.
-  </p>
-
-  <div
-    style={{
-      display: 'grid',
-      gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
-      gap: 14,
-      marginBottom: 16,
-    }}
-  >
-    <label style={{ display: 'grid', gap: 6 }}>
-      <strong>Candidates per invigilator</strong>
-      <input
-        type="number"
-        min={1}
-        step={1}
-        value={staffingRules.candidatesPerInvigilator}
-        onChange={event =>
-          updateStaffingRule('candidatesPerInvigilator', event.target.value)
-        }
-        style={input}
-      />
-    </label>
-
-    <label style={{ display: 'grid', gap: 6 }}>
-      <strong>Additional invigilators per room</strong>
-      <input
-        type="number"
-        min={0}
-        step={1}
-        value={staffingRules.additionalInvigilatorsPerRoom}
-        onChange={event =>
-          updateStaffingRule(
-            'additionalInvigilatorsPerRoom',
-            event.target.value
-          )
-        }
-        style={input}
-      />
-    </label>
-
-    <label style={{ display: 'grid', gap: 6 }}>
-      <strong>Minimum invigilators per room</strong>
-      <input
-        type="number"
-        min={1}
-        step={1}
-        value={staffingRules.minimumInvigilatorsPerRoom}
-        onChange={event =>
-          updateStaffingRule(
-            'minimumInvigilatorsPerRoom',
-            event.target.value
-          )
-        }
-        style={input}
-      />
-    </label>
-
-    <label
-      style={{
-        display: 'flex',
-        gap: 8,
-        alignItems: 'center',
-        alignSelf: 'end',
-        padding: '10px 0',
-      }}
-    >
-      <input
-        type="checkbox"
-        checked={staffingRules.singleCandidateNeedsOne}
-        onChange={event =>
-          setStaffingRules(current => ({
-            ...current,
-            singleCandidateNeedsOne: event.target.checked,
-          }))
-        }
-      />
-      <strong>If there is only 1 student, use 1 invigilator</strong>
-    </label>
-  </div>
-
-  <p style={{ color: '#4b5563', marginTop: 0 }}>
-    Example: a room with 61 candidates needs{' '}
-    <strong>{calculateInvigilatorsNeeded(61, staffingRules)}</strong>{' '}
-    invigilators with the current rules.
-  </p>
-
-  <button
-    onClick={saveStaffingRules}
-    style={primaryButton}
-    disabled={savingRules}
-  >
-    {savingRules ? 'Saving...' : 'Save staffing rules'}
-  </button>
-</section>
-
-<section
-  style={{
-    background: 'white',
-    border: '1px solid #e5e7eb',
-    borderRadius: 16,
-    padding: 20,
-    marginBottom: 20,
-    boxShadow: '0 4px 14px rgba(0,0,0,0.06)',
-  }}
->
-  <h2 style={{ marginTop: 0, marginBottom: 8, color: '#4c1d95' }}>
-    Rules by room
-  </h2>
-  <p style={{ marginTop: 0, color: '#6b7280' }}>
-    Rooms found in the uploaded CSV appear here. Turn on an override only where
-    a room needs different staffing from the season defaults.
-  </p>
-
-  {identifiedRooms.length === 0 ? (
-    <div
-      style={{
-        background: '#f9fafb',
-        border: '1px dashed #d1d5db',
-        borderRadius: 12,
-        padding: 16,
-        color: '#6b7280',
-      }}
-    >
-      Upload a room requirements CSV to identify rooms.
-    </div>
-  ) : (
-    <>
-      <div style={{ display: 'grid', gap: 12 }}>
-        {identifiedRooms.map(roomName => {
-          const override = roomStaffingRules[roomName];
-          const displayedRules = override ?? staffingRules;
-
-          return (
+        <details style={{ margin: '20px 0', borderBlock: '1px solid #e5e7eb', padding: '16px 0' }}>
+          <summary style={{ color: '#4c1d95', cursor: 'pointer', fontWeight: 700 }}>
+            Rules by room ({identifiedRooms.filter(name => roomStaffingRules[name]).length} custom)
+          </summary>
+          <p style={{ color: '#4b5563' }}>Only change rooms that need different staffing from the season defaults.</p>
+          {identifiedRooms.length === 0 ? (
             <div
-              key={roomName}
               style={{
-                border: '1px solid #e5e7eb',
+                background: '#f9fafb',
+                border: '1px dashed #d1d5db',
                 borderRadius: 12,
-                padding: 14,
-                background: override ? '#faf5ff' : '#f9fafb',
+                padding: 16,
+                color: '#6b7280',
               }}
             >
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  gap: 12,
-                  flexWrap: 'wrap',
-                }}
-              >
-                <strong style={{ color: '#4c1d95', fontSize: 17 }}>
-                  {roomName}
-                </strong>
-                <label style={checkboxLabel}>
-                  <input
-                    type="checkbox"
-                    checked={override !== null && override !== undefined}
-                    onChange={event =>
-                      setRoomOverride(roomName, event.target.checked)
-                    }
-                  />
-                  Use custom rules
-                </label>
-              </div>
-
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns:
-                    'repeat(auto-fit, minmax(190px, 1fr))',
-                  gap: 10,
-                  marginTop: 12,
-                }}
-              >
-                <label style={{ display: 'grid', gap: 5 }}>
-                  <span>Candidates per invigilator</span>
-                  <input
-                    type="number"
-                    min={1}
-                    step={1}
-                    disabled={!override}
-                    value={displayedRules.candidatesPerInvigilator}
-                    onChange={event =>
-                      updateRoomStaffingRule(
-                        roomName,
-                        'candidatesPerInvigilator',
-                        event.target.value
-                      )
-                    }
-                    style={input}
-                  />
-                </label>
-                <label style={{ display: 'grid', gap: 5 }}>
-                  <span>Additional per room</span>
-                  <input
-                    type="number"
-                    min={0}
-                    step={1}
-                    disabled={!override}
-                    value={displayedRules.additionalInvigilatorsPerRoom}
-                    onChange={event =>
-                      updateRoomStaffingRule(
-                        roomName,
-                        'additionalInvigilatorsPerRoom',
-                        event.target.value
-                      )
-                    }
-                    style={input}
-                  />
-                </label>
-                <label style={{ display: 'grid', gap: 5 }}>
-                  <span>Minimum per room</span>
-                  <input
-                    type="number"
-                    min={1}
-                    step={1}
-                    disabled={!override}
-                    value={displayedRules.minimumInvigilatorsPerRoom}
-                    onChange={event =>
-                      updateRoomStaffingRule(
-                        roomName,
-                        'minimumInvigilatorsPerRoom',
-                        event.target.value
-                      )
-                    }
-                    style={input}
-                  />
-                </label>
-                <label
-                  style={{
-                    display: 'flex',
-                    gap: 8,
-                    alignItems: 'center',
-                    alignSelf: 'end',
-                    padding: '10px 0',
-                  }}
-                >
-                  <input
-                    type="checkbox"
-                    disabled={!override}
-                    checked={displayedRules.singleCandidateNeedsOne}
-                    onChange={event =>
-                      setRoomStaffingRules(current => ({
-                        ...current,
-                        [roomName]: {
-                          ...(current[roomName] ?? staffingRules),
-                          singleCandidateNeedsOne: event.target.checked,
-                        },
-                      }))
-                    }
-                  />
-                  <span>1 student needs only 1 invigilator</span>
-                </label>
-              </div>
-              {!override && (
-                <div style={{ color: '#6b7280', marginTop: 8, fontSize: 13 }}>
-                  Using season defaults
-                </div>
-              )}
+              Upload a room requirements CSV to identify rooms.
             </div>
-          );
-        })}
-      </div>
-
-      <button
-        onClick={saveRoomStaffingRules}
-        style={{ ...primaryButton, marginTop: 16 }}
-        disabled={savingRoomRules}
-      >
-        {savingRoomRules ? 'Saving...' : 'Save room rules'}
-      </button>
-    </>
-  )}
-</section>
-
-<div style={infoGrid}>
-        <div style={infoCard}>
-          <span style={smallLabel}>Current season</span>
-          <strong style={infoValue}>{currentSeason.name}</strong>
-        </div>
-
-        <div style={infoCard}>
-          <span style={smallLabel}>Last published</span>
-          <strong style={infoValue}>{formatDateTime(lastPublishedAt)}</strong>
-        </div>
-      </div>
-
-      <div style={toolbar}>
-        <button onClick={publishAllShifts} style={primaryButton}>
-          Publish all shifts
-        </button>
-
-        <button
-          onClick={openPrivateAssignments}
-          style={secondaryButton}
-        >
-          Assign shifts privately
-        </button>
-
-        <span style={statusStyle(status)}>
-          {loading ? 'Loading...' : status}
-        </span>
-      </div>
-
-      <div
-        style={{
-          marginBottom: 20,
-          padding: 14,
-          background: '#f5f3ff',
-          border: '1px solid #ddd6fe',
-          borderRadius: 12,
-          color: '#4c1d95',
-          lineHeight: 1.5,
-        }}
-      >
-        You can assign saved shifts before publishing them. Invigilators cannot
-        see or apply for a shift until you choose <strong>Publish all shifts</strong>.
-      </div>
-
-      <div style={setupGrid}>
-        <section style={panel}>
-          <h2 style={panelTitle}>Add a day or week</h2>
-
-          <div style={row}>
-            <input
-              type="date"
-              value={singleDate}
-              onChange={e => setSingleDate(e.target.value)}
-              style={input}
-            />
-
-            <button onClick={addDay} style={secondaryButton}>
-              Add day
-            </button>
-
-            <button onClick={addWeek} style={secondaryButton}>
-              Add week
-            </button>
-          </div>
-        </section>
-
-        <section style={panel}>
-          <h2 style={panelTitle}>Add a date range</h2>
-
-          <div style={row}>
-            <input
-              type="date"
-              value={fromDate}
-              onChange={e => setFromDate(e.target.value)}
-              style={input}
-            />
-
-            <span>to</span>
-
-            <input
-              type="date"
-              value={toDate}
-              onChange={e => setToDate(e.target.value)}
-              style={input}
-            />
-
-            <label style={checkboxLabel}>
-              <input
-                type="checkbox"
-                checked={skipWeekends}
-                onChange={e => setSkipWeekends(e.target.checked)}
-              />
-              Skip weekends
-            </label>
-
-            <button onClick={addRange} style={secondaryButton}>
-              Add days
-            </button>
-          </div>
-        </section>
-      </div>
-
-      <div style={{ display: 'grid', gap: 18 }}>
-        {days.length === 0 && !loading ? (
-          <div style={emptyCard}>No exam days added yet.</div>
-        ) : (
-          days.map(day => (
-            <div key={day.id} style={dayCard}>
-              <div style={dayHeader}>
-                <div>
-                  <h2 style={dayTitle}>{day.label}</h2>
-                  <p style={dayDate}>{day.date}</p>
-                </div>
-
-                <button onClick={() => removeDay(day.id)} style={dangerButton}>
-                  Remove
-                </button>
-              </div>
-
-              <div style={sessionGrid}>
-                {(['morning', 'mid', 'afternoon'] as SessionKey[]).map(s => {
-                  const isIncomplete =
-                    day.sessions[s].enabled && day.sessions[s].needed < 1;
+          ) : (
+            <>
+              <div style={{ display: 'grid', gap: 12 }}>
+                {identifiedRooms.map(roomName => {
+                  const override = roomStaffingRules[roomName];
+                  const displayedRules = override ?? staffingRules;
 
                   return (
                     <div
-                      key={s}
+                      key={roomName}
                       style={{
-                        ...sessionCard,
-                        opacity: day.sessions[s].enabled ? 1 : 0.55,
-                        border: isIncomplete
-                          ? '2px solid #fca5a5'
-                          : '1px solid #e5e7eb',
+                        border: '1px solid #e5e7eb',
+                        borderRadius: 12,
+                        padding: 14,
+                        background: override ? '#faf5ff' : '#f9fafb',
                       }}
                     >
-                      <label style={sessionTopLine}>
-                        <input
-                          type="checkbox"
-                          checked={day.sessions[s].enabled}
-                          onChange={e =>
-                            updateSession(day.id, s, {
-                              enabled: e.target.checked,
-                              needed: e.target.checked
-                                ? day.sessions[s].needed
-                                : 0,
-                            })
-                          }
-                        />
-                        <span style={sessionName}>{sessionLabel(s)}</span>
-                      </label>
-
-                      <label style={neededLine}>
-                        <span>Needed</span>
-                        <input
-                          type="text"
-                          inputMode="numeric"
-                          placeholder="Enter number"
-                          value={
-                            day.sessions[s].needed === 0
-                              ? ''
-                              : String(day.sessions[s].needed)
-                          }
-                          onChange={e =>
-                            handleNeededChange(day.id, s, e.target.value)
-                          }
-                          style={numberInput}
-                          disabled={!day.sessions[s].enabled}
-                        />
-                      </label>
-
-                      {isIncomplete && (
-                        <div style={warningText}>Enter a number before publishing</div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-
-              {extraShiftSlots.some(slot => slot.examDayId === day.id) && (
-                <div style={{ marginTop: 14, display: 'grid', gap: 10 }}>
-                  <strong style={{ color: '#4c1d95' }}>Additional sessions</strong>
-                  {extraShiftSlots
-                    .filter(slot => slot.examDayId === day.id)
-                    .sort((a, b) => a.startTime.localeCompare(b.startTime))
-                    .map(slot => (
                       <div
-                        key={slot.id}
                         style={{
-                          ...sessionCard,
                           display: 'flex',
                           justifyContent: 'space-between',
                           alignItems: 'center',
@@ -1849,42 +1541,318 @@ async function calculateRoomRequirements() {
                           flexWrap: 'wrap',
                         }}
                       >
-                        <div>
-                          <strong>{slot.label}</strong>
-                          <div style={{ color: '#6b7280', marginTop: 4 }}>
-                            {slot.startTime}–{slot.endTime}
-                          </div>
+                        <strong style={{ color: '#4c1d95', fontSize: 17 }}>
+                          {roomName}
+                        </strong>
+                        <label style={checkboxLabel}>
+                          <input
+                            type="checkbox"
+                            checked={override !== null && override !== undefined}
+                            onChange={event =>
+                              setRoomOverride(roomName, event.target.checked)
+                            }
+                          />
+                          Use custom rules
+                        </label>
+                      </div>
+
+                      {override && <div
+                        style={{
+                          display: 'grid',
+                          gridTemplateColumns:
+                            'repeat(auto-fit, minmax(190px, 1fr))',
+                          gap: 10,
+                          marginTop: 12,
+                        }}
+                      >
+                        <label style={{ display: 'grid', gap: 5 }}>
+                          <span>Candidates per invigilator</span>
+                          <input
+                            type="number"
+                            min={1}
+                            step={1}
+                            disabled={!override}
+                            value={displayedRules.candidatesPerInvigilator}
+                            onChange={event =>
+                              updateRoomStaffingRule(
+                                roomName,
+                                'candidatesPerInvigilator',
+                                event.target.value
+                              )
+                            }
+                            style={input}
+                          />
+                        </label>
+                        <label style={{ display: 'grid', gap: 5 }}>
+                          <span>Additional per room</span>
+                          <input
+                            type="number"
+                            min={0}
+                            step={1}
+                            disabled={!override}
+                            value={displayedRules.additionalInvigilatorsPerRoom}
+                            onChange={event =>
+                              updateRoomStaffingRule(
+                                roomName,
+                                'additionalInvigilatorsPerRoom',
+                                event.target.value
+                              )
+                            }
+                            style={input}
+                          />
+                        </label>
+                        <label style={{ display: 'grid', gap: 5 }}>
+                          <span>Minimum per room</span>
+                          <input
+                            type="number"
+                            min={1}
+                            step={1}
+                            disabled={!override}
+                            value={displayedRules.minimumInvigilatorsPerRoom}
+                            onChange={event =>
+                              updateRoomStaffingRule(
+                                roomName,
+                                'minimumInvigilatorsPerRoom',
+                                event.target.value
+                              )
+                            }
+                            style={input}
+                          />
+                        </label>
+                        <label
+                          style={{
+                            display: 'flex',
+                            gap: 8,
+                            alignItems: 'center',
+                            alignSelf: 'end',
+                            padding: '10px 0',
+                          }}
+                        >
+                          <input
+                            type="checkbox"
+                            disabled={!override}
+                            checked={displayedRules.singleCandidateNeedsOne}
+                            onChange={event =>
+                              setRoomStaffingRules(current => ({
+                                ...current,
+                                [roomName]: {
+                                  ...(current[roomName] ?? staffingRules),
+                                  singleCandidateNeedsOne: event.target.checked,
+                                },
+                              }))
+                            }
+                          />
+                          <span>1 student needs only 1 invigilator</span>
+                        </label>
+                      </div>}
+                      {!override && (
+                        <div style={{ color: '#6b7280', marginTop: 8, fontSize: 13 }}>
+                          Using season defaults
                         </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              <button
+                onClick={saveRoomStaffingRules}
+                style={{ ...primaryButton, marginTop: 16 }}
+                disabled={savingRoomRules}
+              >
+                {savingRoomRules ? 'Saving...' : 'Save room rules'}
+              </button>
+            </>
+          )}
+        </details>
+        <p style={hint}>Save any rule changes first. Calculating replaces the session numbers for matching exam dates only. It won’t add missing dates.</p>
+        <button
+          onClick={calculateRoomRequirements}
+          style={primaryButton}
+          disabled={uploadingRooms || !!pendingRoomUpload || !days.length || loading}
+        >
+          Calculate session requirements
+        </button>
+      </Step>
+
+      <Step number={4} title={`Review shifts (${days.length} exam ${days.length === 1 ? 'day' : 'days'})`}>
+        <div style={{ ...row, justifyContent: 'space-between', marginBottom: 16 }}>
+          <p style={{ ...hint, margin: 0, flex: '1 1 340px' }}>Tick the sessions you need and check the number of invigilators for each. Changes save automatically.</p>
+          <button onClick={publishAllShifts} style={primaryButton}>
+            Publish all shifts
+          </button>
+        </div>
+        <div style={{ display: 'grid', gap: 18 }}>
+          {days.length === 0 && !loading ? (
+            <div style={emptyCard}>No exam days added yet.</div>
+          ) : (
+            days.map(day => (
+              <div key={day.id} style={dayCard}>
+                <div style={dayHeader}>
+                  <div>
+                    <h2 style={dayTitle}>{day.label}</h2>
+                    <p style={dayDate}>{day.date}</p>
+                  </div>
+
+                  <button onClick={() => removeDay(day.id)} style={dangerButton}>
+                    Remove
+                  </button>
+                </div>
+
+                <div style={sessionGrid}>
+                  {(['morning', 'mid', 'afternoon'] as SessionKey[]).map(s => {
+                    const isIncomplete =
+                      day.sessions[s].enabled && day.sessions[s].needed < 1;
+
+                    return (
+                      <div
+                        key={s}
+                        style={{
+                          ...sessionCard,
+                          opacity: day.sessions[s].enabled ? 1 : 0.55,
+                          border: isIncomplete
+                            ? '2px solid #fca5a5'
+                            : '1px solid #e5e7eb',
+                        }}
+                      >
+                        <label style={sessionTopLine}>
+                          <input
+                            type="checkbox"
+                            checked={day.sessions[s].enabled}
+                            onChange={e =>
+                              updateSession(day.id, s, {
+                                enabled: e.target.checked,
+                                needed: e.target.checked
+                                  ? day.sessions[s].needed
+                                  : 0,
+                              })
+                            }
+                          />
+                          <span style={sessionName}>{sessionLabel(s)}</span>
+                        </label>
+
                         <label style={neededLine}>
                           <span>Needed</span>
                           <input
                             type="text"
                             inputMode="numeric"
-                            value={slot.needed === 0 ? '' : String(slot.needed)}
-                            onChange={event =>
-                              changeExtraNeeded(slot.id, event.target.value)
+                            placeholder="Enter number"
+                            value={
+                              day.sessions[s].needed === 0
+                                ? ''
+                                : String(day.sessions[s].needed)
                             }
-                            onBlur={() => saveExtraNeeded(slot.id)}
-                            onKeyDown={event => {
-                              if (event.key === 'Enter') event.currentTarget.blur();
-                            }}
+                            onChange={e =>
+                              handleNeededChange(day.id, s, e.target.value)
+                            }
                             style={numberInput}
+                            disabled={!day.sessions[s].enabled}
                           />
                         </label>
+
+                        {isIncomplete && (
+                          <div style={warningText}>Enter a number before publishing</div>
+                        )}
                       </div>
-                    ))}
+                    );
+                  })}
                 </div>
-              )}
-            </div>
-          ))
-        )}
-      </div>
+
+                {extraShiftSlots.some(slot => slot.examDayId === day.id) && (
+                  <div style={{ marginTop: 14, display: 'grid', gap: 10 }}>
+                    <strong style={{ color: '#4c1d95' }}>Additional sessions</strong>
+                    {extraShiftSlots
+                      .filter(slot => slot.examDayId === day.id)
+                      .sort((a, b) => a.startTime.localeCompare(b.startTime))
+                      .map(slot => (
+                        <div
+                          key={slot.id}
+                          style={{
+                            ...sessionCard,
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            gap: 12,
+                            flexWrap: 'wrap',
+                          }}
+                        >
+                          <div>
+                            <strong>{slot.label}</strong>
+                            <div style={{ color: '#6b7280', marginTop: 4 }}>
+                              {slot.startTime}–{slot.endTime}
+                            </div>
+                          </div>
+                          <label style={neededLine}>
+                            <span>Needed</span>
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              value={slot.needed === 0 ? '' : String(slot.needed)}
+                              onChange={event =>
+                                changeExtraNeeded(slot.id, event.target.value)
+                              }
+                              onBlur={() => saveExtraNeeded(slot.id)}
+                              onKeyDown={event => {
+                                if (event.key === 'Enter') event.currentTarget.blur();
+                              }}
+                              style={numberInput}
+                            />
+                          </label>
+                        </div>
+                      ))}
+                  </div>
+                )}
+              </div>
+            ))
+          )}
+        </div>
+      </Step>
+
+      <Step number={5} title="Assign privately or publish">
+        <p style={hint}>Assign privately to choose staff before opening shifts for applications. Publish all shifts to let invigilators see and apply for them.</p>
+        <div style={row}>
+          <button onClick={publishAllShifts} style={primaryButton}>
+            Publish all shifts
+          </button>
+
+          <button
+            onClick={openPrivateAssignments}
+            style={secondaryButton}
+          >
+            Assign shifts privately
+          </button>
+        </div>
+        <div style={{ ...row, justifyContent: 'space-between', marginTop: 16, color: '#4b5563', fontSize: 14 }}>
+          <span>Last published: {formatDateTime(lastPublishedAt)}</span>
+          <a href="#setup-top">Back to top ↑</a>
+        </div>
+      </Step>
     </div>
   );
 }
 
+const steps = [
+  ['dates', 'Dates'], ['rooms', 'Room file'], ['staffing', 'Staffing'],
+  ['review', 'Review shifts'], ['publish', 'Publish'],
+] as const;
+
+function Step({ number, title, children }: { number: number; title: string; children: React.ReactNode }) {
+  return (
+    <section id={steps[number - 1][0]} style={{ ...panel, scrollMarginTop: 68, marginBottom: 18 }}>
+      <h2 style={{ ...row, margin: '0 0 14px', color: '#4c1d95', fontSize: 21, flexWrap: 'nowrap' }}>
+        <span style={{ background: '#ede9fe', borderRadius: '50%', minWidth: 32, lineHeight: '32px', textAlign: 'center', fontSize: 16 }}>{number}</span>
+        {title}
+      </h2>
+      {children}
+    </section>
+  );
+}
+
+const hint: React.CSSProperties = { color: '#4b5563', lineHeight: 1.5, margin: '0 0 16px' };
+const datePanel: React.CSSProperties = { background: '#f8f7fc', padding: 14, borderRadius: 10 };
+
 const page: React.CSSProperties = {
-  padding: 24,
+  padding: '24px clamp(8px, 3vw, 24px)',
   maxWidth: 1150,
   margin: '0 auto',
 };
@@ -1898,57 +1866,10 @@ const hero: React.CSSProperties = {
   boxShadow: '0 8px 20px rgba(0,0,0,0.12)',
 };
 
-const heroTitle: React.CSSProperties = {
-  margin: 0,
-  fontSize: 32,
-};
-
-const heroText: React.CSSProperties = {
-  marginTop: 10,
-  marginBottom: 0,
-  opacity: 0.95,
-};
-
-const infoGrid: React.CSSProperties = {
-  display: 'grid',
-  gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
-  gap: 14,
-  marginBottom: 18,
-};
-
-const infoCard: React.CSSProperties = {
-  background: 'white',
-  border: '1px solid #e5e7eb',
-  borderRadius: 14,
-  padding: 16,
-  boxShadow: '0 4px 12px rgba(0,0,0,0.05)',
-};
-
-const smallLabel: React.CSSProperties = {
-  display: 'block',
-  color: '#6b7280',
-  fontSize: 13,
-  marginBottom: 4,
-};
-
-const infoValue: React.CSSProperties = {
-  color: '#4c1d95',
-  fontSize: 16,
-};
-
-const toolbar: React.CSSProperties = {
-  display: 'flex',
-  alignItems: 'center',
-  gap: 12,
-  flexWrap: 'wrap',
-  marginBottom: 18,
-};
-
 const setupGrid: React.CSSProperties = {
   display: 'grid',
-  gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
+  gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))',
   gap: 16,
-  marginBottom: 24,
 };
 
 const panel: React.CSSProperties = {
@@ -1963,7 +1884,7 @@ const panelTitle: React.CSSProperties = {
   marginTop: 0,
   marginBottom: 14,
   color: '#4c1d95',
-  fontSize: 20,
+  fontSize: 17,
 };
 
 const row: React.CSSProperties = {
@@ -1974,6 +1895,8 @@ const row: React.CSSProperties = {
 };
 
 const input: React.CSSProperties = {
+  maxWidth: '100%',
+  boxSizing: 'border-box',
   padding: '9px 10px',
   borderRadius: 8,
   border: '1px solid #d1d5db',
