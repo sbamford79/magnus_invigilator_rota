@@ -3,6 +3,8 @@
 import { useContext, useEffect, useState } from 'react';
 import { supabase } from '../../../lib/supabase';
 import { SeasonContext } from '../SeasonContext';
+import ShiftSetupHelp from './ShiftSetupHelp';
+import styles from './help.module.css';
 import { formatLongDate, parseLocalDate, toYMD } from '../../../lib/dateHelpers';
 
 type SessionKey = 'morning' | 'mid' | 'afternoon';
@@ -162,6 +164,7 @@ function parseDurationMinutes(value: string) {
 }
 
 export default function ShiftSetupPage() {
+  const [helpOpen, setHelpOpen] = useState(false);
   const { currentSeason } = useContext(SeasonContext);
 
   const [days, setDays] = useState<ExamDay[]>([]);
@@ -1243,11 +1246,15 @@ async function calculateRoomRequirements() {
   }
 
   return (
+    <div className={helpOpen ? styles.withGuide : undefined}>
     <div style={page}>
       <header style={hero} id="setup-top">
         <div style={{ ...row, justifyContent: 'space-between' }}>
           <h1 style={{ margin: 0, fontSize: 30 }}>Shift Setup</h1>
-          <strong>{currentSeason.name}</strong>
+          <div style={row}>
+            <strong>{currentSeason.name}</strong>
+            <ShiftSetupHelp open={helpOpen} setOpen={setHelpOpen} />
+          </div>
         </div>
         <nav aria-label="Shift setup steps" style={{ ...row, marginTop: 18 }}>
           {steps.map(([id, label], index) => (
@@ -1330,8 +1337,9 @@ async function calculateRoomRequirements() {
 
       <Step number={2} title="Upload room requirements">
         <p style={hint}>
-          Upload the <strong>Timetable by Room</strong> report from Bromcom as a CSV file.
-          This replaces the room timetable for this season. If you’re entering numbers manually, skip to Step 4.
+          In Bromcom, go to <strong>Modules → Reports → Examinations → Timetable by Room</strong>.
+          Export the report as a CSV and upload it here.
+          This replaces any previous room timetable for this season. If you’re entering numbers manually, skip to Step 4.
         </p>
         {identifiedRooms.length > 0 && (
           <p style={hint}>The current timetable includes <strong>{identifiedRooms.length} {identifiedRooms.length === 1 ? 'room' : 'rooms'}</strong>.</p>
@@ -1677,7 +1685,7 @@ async function calculateRoomRequirements() {
 
       <Step number={4} title={`Review shifts (${days.length} exam ${days.length === 1 ? 'day' : 'days'})`}>
         <div style={{ ...row, justifyContent: 'space-between', marginBottom: 16 }}>
-          <p style={{ ...hint, margin: 0, flex: '1 1 340px' }}>Tick the sessions you need and check the number of invigilators for each. Changes save automatically.</p>
+          <p style={{ ...hint, margin: 0, flex: '1 1 340px' }}>Review the sessions and staffing numbers calculated in Step 3. If you’re creating a manual timetable, tick each session that’s running and add the number of invigilators required in the <strong>Needed</strong> box. Changes save automatically.</p>
           <button onClick={publishAllShifts} style={primaryButton}>
             Publish all shifts
           </button>
@@ -1806,10 +1814,11 @@ async function calculateRoomRequirements() {
             ))
           )}
         </div>
+        <p style={{ ...hint, margin: '16px 0 0' }}><strong>Don’t forget:</strong> Clicking <strong>Calculate session requirements</strong> again will overwrite any manual changes you’ve made to invigilator numbers for dates in the report.</p>
       </Step>
 
       <Step number={5} title="Assign privately or publish">
-        <p style={hint}>Assign privately to choose staff before opening shifts for applications. Publish all shifts to let invigilators see and apply for them.</p>
+        <p style={hint}><strong>Assign shifts privately</strong> takes you to the Assign page, where you can choose staff. This does not publish any shifts for invigilators to see or apply for. <strong>Publish all shifts</strong> lets invigilators see and apply for available shifts across the selected season.</p>
         <div style={row}>
           <button onClick={publishAllShifts} style={primaryButton}>
             Publish all shifts
@@ -1828,6 +1837,7 @@ async function calculateRoomRequirements() {
         </div>
       </Step>
     </div>
+    </div>
   );
 }
 
@@ -1838,7 +1848,7 @@ const steps = [
 
 function Step({ number, title, children }: { number: number; title: string; children: React.ReactNode }) {
   return (
-    <section id={steps[number - 1][0]} style={{ ...panel, scrollMarginTop: 68, marginBottom: 18 }}>
+    <section tabIndex={-1} id={steps[number - 1][0]} style={{ ...panel, scrollMarginTop: 68, marginBottom: 18 }}>
       <h2 style={{ ...row, margin: '0 0 14px', color: '#4c1d95', fontSize: 21, flexWrap: 'nowrap' }}>
         <span style={{ background: '#ede9fe', borderRadius: '50%', minWidth: 32, lineHeight: '32px', textAlign: 'center', fontSize: 16 }}>{number}</span>
         {title}

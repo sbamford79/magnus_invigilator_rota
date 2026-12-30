@@ -1,0 +1,86 @@
+.trigger, .heading button {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: none;
+  background: white;
+  color: #4c1d95;
+  font: bold 21px/1 Arial, sans-serif;
+  cursor: pointer;
+}
+.trigger:hover, .heading button:hover { background: #ede9fe; }
+.guide {
+  position: fixed;
+  inset: 0 0 0 auto;
+  z-index: 20;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  width: min(390px, 100vw);
+  max-width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  background: white;
+  color: #374151;
+  box-shadow: -6px 0 24px #2511471a;
+  overscroll-behavior: contain;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.guide::backdrop { background: #16092f66; }
+.heading {
+  position: sticky;
+  top: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 22px;
+  color: #4c1d95;
+  background: #f5f3ff;
+  border-bottom: 1px solid #ddd6fe;
+}
+.heading small { font-size: 11px; letter-spacing: .14em; font-weight: 700; }
+.heading h2 { margin: 2px 0 0; font-size: 24px; }
+.heading button { font-size: 25px; }
+.body { padding: 0 22px 30px; }
+.body details { border-top: 1px solid #e5e7eb; }
+.body summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 0;
+  cursor: pointer;
+  color: #4c1d95;
+  font-weight: 700;
+}
+.body summary::-webkit-details-marker { display: none; }
+.body summary span {
+  flex: 0 0 28px;
+  text-align: center;
+  line-height: 28px;
+  background: #ede9fe;
+  border-radius: 50%;
+}
+.body details[open] summary span { background: #5b21b6; color: white; }
+.body summary::after { content: '+'; margin-left: auto; font-size: 20px; }
+.body details[open] summary::after { content: '−'; }
+.body details p { margin: 0 0 12px; }
+.jump {
+  padding: 8px 12px;
+  margin-bottom: 18px;
+  border: none;
+  border-radius: 8px;
+  background: #f5f3ff;
+  color: #4c1d95;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.jump:hover { background: #ede9fe; }
+@media (min-width: 961px) {
+  .withGuide { padding-right: 390px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .guide[open] { animation: slideIn .18s ease-out; }
+  @keyframes slideIn { from { transform: translateX(100%); } }
+}
